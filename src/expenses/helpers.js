@@ -59,6 +59,12 @@ export async function loadBudgets(groupId){
   const { data } = await supabase.from("category_budgets").select("*").eq("group_id", groupId);
   return data || [];
 }
+export async function loadSpecialBudgets(groupId){
+  const { data } = await supabase.from("special_budgets").select("*").eq("group_id", groupId).order("created_at", { ascending:false });
+  return data || [];
+}
+// Acepta "2.000.000", "2000000" o "1500,50"
+export function parseAmount(v){ return parseFloat(String(v).trim().replace(/[$\s]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",",".")); }
 export async function loadSettlements(groupId){
   const { data } = await supabase.from("settlements").select("*").eq("group_id", groupId).order("date", { ascending:false });
   return data || [];
@@ -168,7 +174,7 @@ export function prevMonthKeys(currentKey, n){
 export function categoryHistory(expenses, catId, currentKey, n){
   const first = expenses.reduce((mn,e)=> (!mn || e.date<mn) ? e.date : mn, null)?.slice(0,7);
   const keys = prevMonthKeys(currentKey, n).filter(k => !first || k >= first);
-  const totals = keys.map(k => ({ key:k, total: expenses.filter(e=>e.category===catId && e.date.slice(0,7)===k).reduce((s,e)=>s+e.amount,0) }));
+  const totals = keys.map(k => ({ key:k, total: expenses.filter(e=>e.category===catId && !e.special_budget_id && e.date.slice(0,7)===k).reduce((s,e)=>s+e.amount,0) }));
   const sum = totals.reduce((s,t)=>s+t.total,0);
   const avg = totals.length ? sum/totals.length : 0;
   let max = null, min = null;

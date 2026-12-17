@@ -25,7 +25,7 @@ export default function HomeContent({ ctx }) {
       // Presupuestos del mes: el que más se acerca (o se pasa)
       const mk = localToday().slice(0, 7);
       const spend = {};
-      exps.forEach(e => { if (e.date.slice(0, 7) === mk) spend[e.category] = (spend[e.category] || 0) + e.amount; });
+      exps.forEach(e => { if (!e.special_budget_id && e.date.slice(0, 7) === mk) spend[e.category] = (spend[e.category] || 0) + e.amount; });
       const allCats = [...DEFAULT_CATS, ...customCats];
       const top = buds
         .map(b => ({ ...b, pct: (spend[b.category] || 0) / b.amount * 100 }))

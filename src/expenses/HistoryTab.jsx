@@ -4,7 +4,7 @@ import { DAYS_FULL } from "../app/constants";
 import MonthSelect from "./MonthSelect";
 
 export default function HistoryTab({ ctx }) {
-  const { activeMonth, expenses, getCat, getMember, handleDeleteSettlement, settlements, monthExpenses, setEditExp, setSelMonth, setShowModal, tagRelations, tags } = ctx;
+  const { activeMonth, expenses, getCat, getMember, handleDeleteSettlement, settlements, specials, monthExpenses, setEditExp, setSelMonth, setShowModal, tagRelations, tags } = ctx;
   // Fecha de origen de cada compra en cuotas: la fecha de su primera cuota
   const originByGroup = {};
   expenses.forEach(e => {
@@ -34,6 +34,7 @@ export default function HistoryTab({ ctx }) {
                   {e.installments>1&&<span style={{background:"#DDA0DD22",color:"var(--violet)",padding:"1px 6px",borderRadius:10,fontSize:12,fontWeight:700}}>Cuota {e.installment_number}/{e.installments}</span>}
                   {e.installments>1&&<span style={{color:"var(--g5)"}}>Compra del {fmtDay(originOf(e))}</span>}
                   {e.recurring_id&&<span style={{background:"#4ECDC422",color:"var(--teal)",padding:"1px 6px",borderRadius:10,fontSize:12,fontWeight:700}}><Icon name="repeat" size={12}/> Mensual</span>}
+                  {specials.filter(s=>s.id===e.special_budget_id).map(s=><span key={s.id} style={{background:"var(--card2)",color:"var(--g8)",padding:"1px 6px",borderRadius:10,fontSize:12,fontWeight:700}}>{s.icon} {s.name}</span>)}
                   {e.settled&&<span style={{background:"#96CEB422",color:"var(--ok)",padding:"1px 6px",borderRadius:10,fontSize:12,fontWeight:700}}>✓ Liquidado</span>}
                   {tagRelations.filter(r=>r.expense_id===e.id).map(r=>{
                     const tag = tags.find(t=>t.id===r.tag_id);

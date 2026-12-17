@@ -1,16 +1,16 @@
 import Icon from "../app/Icon";
 import { useState } from "react";
 import { supabase } from "../supabase";
-import { ICON_OPTIONS, inp, lbl, fmtMoney, loadExpenses, loadCustomCats, saveExpense, deleteExpense, saveCustomCat, loadTagRelations, saveTag, saveTagRelations } from "./helpers";
+import { ICON_OPTIONS, inp, lbl, fmtMoney, localToday, loadExpenses, loadCustomCats, saveExpense, deleteExpense, saveCustomCat, loadTagRelations, saveTag, saveTagRelations } from "./helpers";
 
 export default function ExpenseModal({ ctx }) {
-  const { allCats, budgetColor, budgetRows, currentUserId, editExp, expenses, groupId, members, setCustomCats, setEditExp, setExpenses, setShowModal, setTagRelations, setTags, tagRelations, tags } = ctx;
+  const { allCats, budgetColor, budgetRows, currentUserId, editExp, expenses, groupId, members, setCustomCats, setEditExp, setExpenses, setShowModal, setTagRelations, setTags, specials, tagRelations, tags } = ctx;
   const isNew = !editExp?.id;
-  const todayStr = new Date().toISOString().slice(0,10);
-  const [form, setForm] = useState(editExp || {
+  const todayStr = localToday();
+  const [form, setForm] = useState({
     description:"", amount:"", date:todayStr, category:"supermarket",
     paid_by: currentUserId, split_between: members.map(m=>m.id),
-    installments:1, settled:false
+    installments:1, settled:false, special_budget_id:null, ...editExp
   });
   const [installments, setInstallments] = useState(editExp?.installments>1);
   const [recurringOn,  setRecurringOn]  = useState(false);
@@ -73,10 +73,12 @@ export default function ExpenseModal({ ctx }) {
     } else {
       if(base.id){
         await saveExpense(base);
+        // Las cuotas de una misma compra van todas al mismo presupuesto
+        if(base.installment_group_id) await supabase.from("expenses").update({ special_budget_id: base.special_budget_id }).eq("installment_group_id", base.installment_group_id);
         await saveTagRelations(base.id, selectedTags);
       } else {
         let recurringId = null;
-        if(recurringOn){
+        if(recurringOn && !base.special_budget_id){
           const { data: rule } = await supabase.from("recurring_expenses").insert({
             group_id: groupId, description: base.description.trim(), amount: base.amount, category: base.category,
             paid_by: base.paid_by, split_between: base.split_between, tag_ids: selectedTags,
@@ -160,7 +162,7 @@ export default function ExpenseModal({ ctx }) {
             </div>
           </div>
 
-          {isNew && !installments && (
+          {isNew && !installments && !form.special_budget_id && (
             <div onClick={()=>setRecurringOn(v=>!v)}
               style={{background:"var(--bg)",border:"1px solid var(--border2)",borderRadius:10,padding:"10px 13px",display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer"}}>
               <div>
@@ -190,6 +192,38 @@ export default function ExpenseModal({ ctx }) {
             </div>
           )}
 
+          {/* Presupuesto: mensual o uno especial */}
+          {specials.some(s=>!s.archived || s.id===form.special_budget_id) && (
+            <div>
+              <label style={lbl}>Presupuesto</label>
+              <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+                {[{id:null,icon:"📅",name:"Mensual"}, ...specials.filter(s=>!s.archived || s.id===form.special_budget_id)].map(s=>{
+                  const on = (form.special_budget_id||null)===s.id;
+                  return (
+                    <div key={s.id||"month"} onClick={()=>{ setForm(f=>({...f,special_budget_id:s.id})); if(s.id) setRecurringOn(false); }}
+                      style={{padding:"6px 12px",borderRadius:20,fontSize:13,cursor:"pointer",fontWeight:on?700:400,background:on?"#FF6B6B22":"var(--card2)",color:on?"var(--coral)":"var(--g6)",border:`1px solid ${on?"#FF6B6B55":"var(--border2)"}`}}>
+                      {s.icon} {s.name}
+                    </div>
+                  );
+                })}
+              </div>
+              {(()=>{ const s = specials.find(x=>x.id===form.special_budget_id); if(!s) return null;
+                // Lo ya cargado, sin contar este mismo gasto (ni sus otras cuotas)
+                const others = expenses.filter(e => e.special_budget_id===s.id && e.id!==editExp?.id && !(editExp?.installment_group_id && e.installment_group_id===editExp.installment_group_id));
+                const own = (parseFloat(form.amount)||0) * (!isNew && editExp?.installment_group_id ? Number(editExp.installments)||1 : 1);
+                const total = others.reduce((t,e)=>t+e.amount,0) + own;
+                const cap = Number(s.category_limits?.[form.category]) || 0;
+                const inCat = others.filter(e=>e.category===form.category).reduce((t,e)=>t+e.amount,0) + own;
+                const line = (label, spent, limit) => { const pct = spent/limit*100; const col = budgetColor(pct);
+                  return <div style={{marginTop:8,fontSize:13,color:col,background:`color-mix(in srgb, ${col} 12%, transparent)`,border:`1px solid color-mix(in srgb, ${col} 40%, transparent)`,borderRadius:10,padding:"6px 10px"}}><Icon name="target" size={15}/> {label}: {fmtMoney(spent)} de {fmtMoney(limit)} ({Math.round(pct)}%)</div>; };
+                return <>
+                  {line(`${s.name} con este gasto`, total, s.amount)}
+                  {cap>0 && line("Tope de la categoría", inCat, cap)}
+                  <div style={{fontSize:12,color:"var(--g5)",marginTop:6}}>No cuenta en el presupuesto mensual.</div>
+                </>; })()}
+            </div>
+          )}
+
           {/* Category */}
           <div>
             <label style={lbl}>Categoría</label>
@@ -209,7 +243,7 @@ export default function ExpenseModal({ ctx }) {
               </div>
             </div>
 
-            {(()=>{ const br = budgetRows.find(b=>b.category===form.category); if(!br) return null;
+            {(()=>{ if(form.special_budget_id) return null; const br = budgetRows.find(b=>b.category===form.category); if(!br) return null;
               const extra = parseFloat(form.amount)||0; const after = (br.spent + (isNew?extra:0)) / br.amount * 100; const col = budgetColor(after);
               return <div style={{marginTop:8,fontSize:13,color:col,background:`color-mix(in srgb, ${col} 12%, transparent)`,border:`1px solid color-mix(in srgb, ${col} 40%, transparent)`,borderRadius:10,padding:"6px 10px"}}>
                 <Icon name="target" size={15}/> Presupuesto del mes: {fmtMoney(br.spent)}{isNew&&extra>0?` + ${fmtMoney(extra)}`:""} de {fmtMoney(br.amount)} ({Math.round(after)}%)

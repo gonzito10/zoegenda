@@ -1,12 +1,27 @@
 import Icon from "../app/Icon";
 import { useState, useRef } from "react";
+import SpecialBudgets from "./SpecialBudgets";
 import { supabase } from "../supabase";
-import { inp, fmtMoney, monthLabel, loadBudgets, categoryHistory } from "./helpers";
+import { inp, fmtMoney, parseAmount, monthLabel, loadBudgets, categoryHistory } from "./helpers";
 
 const roundMoney = n => Math.round(n / 100) * 100;
 const shortMonth = key => monthLabel(key).slice(0, 3);
 
 export default function BudgetTab({ ctx }) {
+  const [view, setView] = useState("month");
+  return (
+    <div>
+      <div style={{display:"flex",gap:4,background:"var(--card2)",borderRadius:12,padding:4,marginBottom:12}}>
+        {[["month","Mensual"],["special","Especiales"]].map(([v,l])=>(
+          <button key={v} onClick={()=>setView(v)} style={{flex:1,minHeight:40,border:"none",borderRadius:10,fontSize:14,fontWeight:view===v?700:500,background:view===v?"var(--card)":"transparent",color:view===v?"var(--title)":"var(--g8)",cursor:"pointer"}}>{l}</button>
+        ))}
+      </div>
+      {view==="month" ? <MonthlyBudgets ctx={ctx}/> : <SpecialBudgets ctx={ctx}/>}
+    </div>
+  );
+}
+
+function MonthlyBudgets({ ctx }) {
   const { allCats, budgetColor, budgetRows, budgets, currentMonthKey, expenses, getCat, groupId, setBudgets } = ctx;
   const [cat, setCat] = useState("");
   const [amt, setAmt] = useState("");
@@ -29,7 +44,7 @@ export default function BudgetTab({ ctx }) {
   const totalPct = totalLimit > 0 ? totalSpent / totalLimit * 100 : 0;
   const totalCol = budgetColor(totalPct);
   const unbudgetedSpent = expenses
-    .filter(e => e.date.slice(0, 7) === currentMonthKey && !budgets.some(b => b.category === e.category))
+    .filter(e => !e.special_budget_id && e.date.slice(0,7) === currentMonthKey && !budgets.some(b => b.category === e.category))
     .reduce((s, e) => s + e.amount, 0);
 
   function fillForm(catId, amount, editing) {
@@ -37,7 +52,7 @@ export default function BudgetTab({ ctx }) {
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   }
   async function addBudget(){
-    const amount = parseFloat(String(amt).replace(",", "."));
+    const amount = parseAmount(amt);
     if(!cat || !(amount>0)) return;
     await supabase.from("category_budgets").upsert({ group_id: groupId, category: cat, amount }, { onConflict: "group_id,category" });
     setBudgets(await loadBudgets(groupId)); setCat(""); setAmt(""); setEditId(null);

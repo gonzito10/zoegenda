@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "../supabase";
-import { DEFAULT_CATS, fmtMoney, monthKey, localToday, isVisibleInHistory, loadExpenses, loadCustomCats, loadRecurring, loadBudgets, loadSettlements, saveSettlement, loadTags, loadTagRelations, calcBalance, calcDebts } from "./helpers";
+import { DEFAULT_CATS, fmtMoney, monthKey, localToday, isVisibleInHistory, loadExpenses, loadCustomCats, loadRecurring, loadBudgets, loadSpecialBudgets, loadSettlements, saveSettlement, loadTags, loadTagRelations, calcBalance, calcDebts } from "./helpers";
 import BalanceTab from "./BalanceTab";
 import HistoryTab from "./HistoryTab";
 import StatsTab from "./StatsTab";
@@ -15,6 +15,7 @@ export default function Expenses({ groupId, members, currentUserId }) {
   const [tagRelations, setTagRelations] = useState([]); // [{expense_id, tag_id}]
   const [recurring,    setRecurring]    = useState([]);
   const [budgets,      setBudgets]      = useState([]);
+  const [specials,     setSpecials]     = useState([]);
   const [subTab,       setSubTab]       = useState("balance");
   const [selMonth,     setSelMonth]     = useState(null);
   const [showModal,    setShowModal]    = useState(false);
@@ -44,8 +45,9 @@ export default function Expenses({ groupId, members, currentUserId }) {
   useEffect(() => {
     if(!groupId) return;
     setLoading(true);
-    Promise.all([loadExpenses(groupId), loadCustomCats(groupId), loadSettlements(groupId), loadTags(groupId), loadTagRelations(groupId), loadRecurring(groupId), loadBudgets(groupId)])
-      .then(([exps, cats, setts, tgs, rels, recs, buds]) => {
+    Promise.all([loadExpenses(groupId), loadCustomCats(groupId), loadSettlements(groupId), loadTags(groupId), loadTagRelations(groupId), loadRecurring(groupId), loadBudgets(groupId), loadSpecialBudgets(groupId)])
+      .then(([exps, cats, setts, tgs, rels, recs, buds, specs]) => {
+        setSpecials(specs);
         setBudgets(buds);
         setRecurring(recs);
         setExpenses(exps);
@@ -65,6 +67,7 @@ export default function Expenses({ groupId, members, currentUserId }) {
       .on("postgres_changes", { event:"*", schema:"public", table:"expenses",    filter:`group_id=eq.${groupId}` }, () => loadExpenses(groupId).then(setExpenses))
       .on("postgres_changes", { event:"*", schema:"public", table:"settlements", filter:`group_id=eq.${groupId}` }, () => loadSettlements(groupId).then(setSettlements))
       .on("postgres_changes", { event:"*", schema:"public", table:"category_budgets", filter:`group_id=eq.${groupId}` }, () => loadBudgets(groupId).then(setBudgets))
+      .on("postgres_changes", { event:"*", schema:"public", table:"special_budgets", filter:`group_id=eq.${groupId}` }, () => loadSpecialBudgets(groupId).then(setSpecials))
       .on("postgres_changes", { event:"*", schema:"public", table:"recurring_expenses", filter:`group_id=eq.${groupId}` }, () => loadRecurring(groupId).then(setRecurring))
       .on("postgres_changes", { event:"*", schema:"public", table:"expense_tags", filter:`group_id=eq.${groupId}` }, () => loadTags(groupId).then(setTags))
       .on("postgres_changes", { event:"*", schema:"public", table:"expense_tag_relations" }, () => loadTagRelations(groupId).then(setTagRelations))
@@ -89,7 +92,7 @@ export default function Expenses({ groupId, members, currentUserId }) {
   // Gasto del mes actual por categoría + estado de presupuesto
   const monthSpend = useMemo(() => {
     const m = {};
-    expenses.forEach(e => { if (e.date.slice(0,7) === currentMonthKey) m[e.category] = (m[e.category]||0) + e.amount; });
+    expenses.forEach(e => { if (!e.special_budget_id && e.date.slice(0,7) === currentMonthKey) m[e.category] = (m[e.category]||0) + e.amount; });
     return m;
   }, [expenses, currentMonthKey]);
   const budgetRows = useMemo(() => budgets.map(b => {
@@ -189,7 +192,7 @@ export default function Expenses({ groupId, members, currentUserId }) {
 
   // ── Expense Modal ──────────────────────────────────────────────────────
 
-  const ctx = { activeMonth, allCats, annualStats, annualTotal, availableMonths, balance, budgetColor, budgetRows, budgets, currentMonthKey, customCats, debts, editExp, expenses, getCat, getMember, handleDeleteSettlement, handleSettle, loading, monthExpenses, monthSpend, monthTotal, recurring, selMonth, setBudgets, setCustomCats, setEditExp, setExpenses, setLoading, setRecurring, setSelMonth, setSettlements, setShowModal, setSubTab, setTagRelations, setTags, settlements, showModal, statsByCat, statsByTag, subTab, tagRelations, tags, today, groupId, members, currentUserId };
+  const ctx = { activeMonth, allCats, annualStats, annualTotal, availableMonths, balance, budgetColor, budgetRows, budgets, currentMonthKey, customCats, debts, editExp, expenses, getCat, getMember, handleDeleteSettlement, handleSettle, loading, monthExpenses, monthSpend, monthTotal, recurring, selMonth, setBudgets, setCustomCats, setEditExp, setExpenses, setLoading, setRecurring, setSelMonth, setSpecials, specials, setSettlements, setShowModal, setSubTab, setTagRelations, setTags, settlements, showModal, statsByCat, statsByTag, subTab, tagRelations, tags, today, groupId, members, currentUserId };
   // ── Render ─────────────────────────────────────────────────────────────
   if(loading) return <div style={{textAlign:"center",color:"var(--g5)",padding:"50px 0"}}>Cargando gastos...</div>;
 
