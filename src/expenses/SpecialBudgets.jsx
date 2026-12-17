@@ -134,9 +134,13 @@ export default function SpecialBudgets({ ctx }) {
               <input value={form.caps[c.id]??""} onChange={e=>setForm(f=>({...f,caps:{...f.caps,[c.id]:e.target.value}}))} inputMode="decimal" placeholder="Sin tope" style={{...inp,width:140}}/>
             </div>
           ))}
-          {capsTotal > 0 && parseAmount(form.amount) > 0 && capsTotal > parseAmount(form.amount) && (
-            <div style={{fontSize:12,color:"var(--warn)"}}>Los topes suman {fmtMoney(capsTotal)}, más que el total.</div>
-          )}
+          {showCaps && parseAmount(form.amount) > 0 && (()=>{ const total = parseAmount(form.amount), left = total - capsTotal, over = left < 0;
+            return <div style={{background:"var(--bg)",border:`1px solid ${over?"var(--danger)":"var(--border2)"}`,borderRadius:10,padding:"8px 12px",fontSize:13,lineHeight:1.6}}>
+              <div style={{display:"flex",justifyContent:"space-between"}}><span style={{color:"var(--g5)"}}>Asignado a categorías</span><strong>{fmtMoney(capsTotal)}</strong></div>
+              <div style={{display:"flex",justifyContent:"space-between"}}><span style={{color:"var(--g5)"}}>{over?"Te pasaste del total por":"Sin asignar"}</span><strong style={{color:over?"var(--danger)":"var(--text)"}}>{fmtMoney(Math.abs(left))}</strong></div>
+              <div style={{height:6,borderRadius:4,background:"var(--border)",overflow:"hidden",marginTop:6}}><div style={{width:`${Math.min(100,capsTotal/total*100)}%`,height:"100%",background:over?"var(--danger)":"var(--ok)"}}/></div>
+              {!over && capsTotal>0 && <div style={{fontSize:12,color:"var(--g5)",marginTop:4}}>Lo que queda sin asignar se puede gastar en cualquier categoría.</div>}
+            </div>; })()}
           <button onClick={save} disabled={saving} style={{background:"#FF6B6B",color:"#1A0B0B",border:"none",borderRadius:10,padding:11,fontSize:14,fontWeight:700,cursor:"pointer",opacity:saving?.6:1}}>{saving?"Guardando…":form.id?"Guardar cambios":"Crear presupuesto"}</button>
           <button onClick={()=>setForm(null)} style={{background:"transparent",border:"none",color:"var(--g6)",fontSize:13,cursor:"pointer",padding:6}}>Cancelar</button>
         </div>
