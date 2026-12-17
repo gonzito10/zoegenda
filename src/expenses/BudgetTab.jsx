@@ -77,80 +77,75 @@ function MonthlyBudgets({ ctx }) {
         <div style={{textAlign:"center",color:"var(--g4)",padding:"24px 10px",fontSize:13}}>Todavía no definiste presupuestos.</div>
       )}
       {budgetRows.length > 0 && (
-        <div style={{background:"var(--card)",border:`1px solid color-mix(in srgb, ${totalCol} 45%, transparent)`,borderRadius:16,padding:"14px 16px",marginBottom:12}}>
-          <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:8,marginBottom:4}}>
-            <span style={{fontSize:12,color:"var(--g5)",fontWeight:600,textTransform:"uppercase",letterSpacing:1}}>Presupuesto total del mes</span>
-            <span style={{fontSize:13,fontWeight:700,color:totalCol}}>{totalPct>=100?"Superado":totalPct>=80?"Cerca del límite":"Va bien"} · {Math.round(totalPct)}%</span>
+        <div style={{background:"var(--card)",border:"1px solid var(--border)",borderRadius:16,padding:"12px 14px",marginBottom:10}}>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <span style={{fontSize:20}}>📅</span>
+            <span style={{flex:1,fontFamily:"Fraunces,serif",fontSize:16,fontWeight:600,color:"var(--title)"}}>{monthLabel(currentMonthKey)}</span>
           </div>
-          <div style={{fontSize:24,fontWeight:700,fontFamily:"Fraunces,serif",color:"var(--title)"}}>
-            {totalSpent<=totalLimit ? `Quedan ${fmtMoney(totalLimit-totalSpent)}` : `Excedido ${fmtMoney(totalSpent-totalLimit)}`}
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8,margin:"4px 0 8px"}}>
+            <span style={{fontSize:20,fontWeight:700,fontFamily:"Fraunces,serif"}}>{totalSpent<=totalLimit ? `Quedan ${fmtMoney(totalLimit-totalSpent)}` : `Excedido ${fmtMoney(totalSpent-totalLimit)}`}</span>
+            <span style={{fontSize:13,fontWeight:700,color:totalCol,whiteSpace:"nowrap"}}>{totalPct>=100?"Superado":totalPct>=80?"Cerca del límite":"Va bien"} · {Math.round(totalPct)}%</span>
           </div>
-          <div style={{height:10,borderRadius:6,background:"var(--border)",overflow:"hidden",margin:"10px 0 6px"}}>
+          <div style={{height:10,borderRadius:6,background:"var(--border)",overflow:"hidden"}}>
             <div style={{width:`${Math.min(100,totalPct)}%`,height:"100%",background:totalCol,borderRadius:6,transition:"width .3s"}}/>
           </div>
-          <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:"var(--g5)"}}>
-            <span>Gastado {fmtMoney(totalSpent)}</span>
-            <span>Límite total {fmtMoney(totalLimit)}</span>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:"var(--g5)",marginTop:6}}>
+            <span>Gastado {fmtMoney(totalSpent)}</span><span>Límite total {fmtMoney(totalLimit)}</span>
           </div>
           {unbudgetedSpent > 0 && (
-            <div style={{fontSize:12,color:"var(--g5)",marginTop:8,paddingTop:8,borderTop:"1px solid var(--border)"}}>
-              Además, gastaron {fmtMoney(unbudgetedSpent)} en categorías sin límite (no cuentan en este total).
-            </div>
+            <div style={{fontSize:12,color:"var(--g5)",marginTop:6}}>Además, gastaron {fmtMoney(unbudgetedSpent)} en categorías sin límite (no cuentan en este total).</div>
           )}
+          <div style={{marginTop:10,paddingTop:8,borderTop:"1px solid var(--border)"}}>
+            {budgetRows.map(b=>{
+              const c = getCat(b.category); const col = budgetColor(b.pct);
+              const h = hist(b.category); const isOpen = openId === b.id;
+              const barMax = Math.max(b.amount, ...h.totals.map(t => t.total), 1);
+              return (
+                <div key={b.id} style={{marginBottom:12}}>
+                  <div style={{display:"flex",alignItems:"center",gap:4,fontSize:13,marginBottom:4}}>
+                    <span style={{flex:1,minWidth:0}}>{c.icon} {c.label}</span>
+                    <span style={{color:col,fontWeight:600,textAlign:"right"}}>{fmtMoney(b.spent)} de {fmtMoney(b.amount)}{b.pct>=100?" · superado":""}</span>
+                    <button onClick={()=>fillForm(b.category, b.amount, b.id)} style={{background:"transparent",border:"none",color:"var(--g8)",cursor:"pointer",padding:6,display:"flex"}} aria-label="Editar límite"><Icon name="edit" size={16}/></button>
+                    <button onClick={()=>removeBudget(b)} style={{background:"transparent",border:"none",color:"var(--g6)",cursor:"pointer",padding:6,display:"flex"}} aria-label="Quitar límite"><Icon name="trash" size={16}/></button>
+                  </div>
+                  <div style={{height:6,borderRadius:4,background:"var(--border)",overflow:"hidden"}}>
+                    <div style={{width:`${Math.min(100,b.pct)}%`,height:"100%",background:col,borderRadius:4,transition:"width .3s"}}/>
+                  </div>
+                  {h.months > 0 && (
+                    <div style={{marginTop:6}}>
+                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,fontSize:12,color:"var(--g5)"}}>
+                        <span>Promedio {h.months} {h.months===1?"mes":"meses"}: <strong style={{color:"var(--text)"}}>{fmtMoney(h.avg)}</strong>{h.max && <> · máx {fmtMoney(h.max.total)}</>}</span>
+                        <span onClick={()=>setOpenId(isOpen?null:b.id)} style={{color:"var(--coral)",cursor:"pointer",whiteSpace:"nowrap",fontWeight:600}}>{isOpen?"ocultar ▴":"ver meses ▾"}</span>
+                      </div>
+                      <div style={{fontSize:12,color:b.amount<h.avg?"var(--warn)":"var(--g5)",marginTop:2}}>
+                        {b.amount<h.avg ? `Tu límite está ${fmtMoney(h.avg-b.amount)} por debajo del promedio` : `Tu límite está ${fmtMoney(b.amount-h.avg)} por encima del promedio`}
+                      </div>
+                      {isOpen && (
+                        <div style={{marginTop:10}}>
+                          <div style={{position:"relative",display:"flex",alignItems:"flex-end",gap:4,height:84,paddingTop:4}}>
+                            <div style={{position:"absolute",left:0,right:0,bottom:`${(b.amount/barMax)*72+16}px`,borderTop:"1px dashed #FF6B6B88"}}/>
+                            <div style={{position:"absolute",left:0,right:0,bottom:`${(h.avg/barMax)*72+16}px`,borderTop:"1px dashed var(--g5)"}}/>
+                            {h.totals.map(t=>(
+                              <div key={t.key} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end",height:"100%",minWidth:0}}>
+                                <div title={fmtMoney(t.total)} style={{width:"70%",maxWidth:22,height:`${Math.max(2,(t.total/barMax)*72)}px`,background:c.color,borderRadius:"3px 3px 0 0",opacity:.85}}/>
+                                <div style={{fontSize:12,color:"var(--g5)",marginTop:3}}>{shortMonth(t.key)}</div>
+                              </div>
+                            ))}
+                          </div>
+                          <div style={{display:"flex",gap:12,fontSize:12,color:"var(--g5)",marginTop:6}}>
+                            <span style={{color:"var(--coral)"}}>┄ Límite</span><span>┄ Promedio</span>
+                            {h.min && <span style={{marginLeft:"auto"}}>mín {fmtMoney(h.min.total)} ({shortMonth(h.min.key)})</span>}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
-      {budgetRows.map(b=>{
-        const c = getCat(b.category); const col = budgetColor(b.pct);
-        const h = hist(b.category); const isOpen = openId === b.id;
-        const barMax = Math.max(b.amount, ...h.totals.map(t => t.total), 1);
-        return (
-          <div key={b.id} style={{background:"var(--card)",border:"1px solid var(--border)",borderRadius:10,padding:"11px 13px",marginBottom:8}}>
-            <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
-              <span style={{fontSize:18}}>{c.icon}</span>
-              <span style={{flex:1,fontSize:13,fontWeight:600}}>{c.label}</span>
-              <span style={{fontSize:13,fontWeight:700,color:col}}>{b.pct>=100?"Superado":b.pct>=80?"Cerca del límite":"Va bien"} · {Math.round(b.pct)}%</span>
-              <button onClick={()=>fillForm(b.category, b.amount, b.id)} style={{background:"transparent",border:"none",color:"var(--g8)",fontSize:14,cursor:"pointer",padding:"8px",display:"flex"}} aria-label="Editar límite"><Icon name="edit" size={17}/></button>
-              <button onClick={()=>removeBudget(b)} style={{background:"transparent",border:"none",color:"var(--g6)",fontSize:14,cursor:"pointer",padding:"8px",display:"flex"}} aria-label="Quitar límite"><Icon name="trash" size={17}/></button>
-            </div>
-            <div style={{height:10,borderRadius:6,background:"var(--border)",overflow:"hidden"}}>
-              <div style={{width:`${Math.min(100,b.pct)}%`,height:"100%",background:col,borderRadius:6,transition:"width .3s"}}/>
-            </div>
-            <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:"var(--g5)",marginTop:6}}>
-              <span>Gastado {fmtMoney(b.spent)}</span>
-              <span>{b.spent<=b.amount?`Quedan ${fmtMoney(b.amount-b.spent)}`:`Excedido ${fmtMoney(b.spent-b.amount)}`} · Límite {fmtMoney(b.amount)}</span>
-            </div>
-            {h.months > 0 && (
-              <div style={{marginTop:8,paddingTop:8,borderTop:"1px solid var(--border)"}}>
-                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,fontSize:12,color:"var(--g8)"}}>
-                  <span><Icon name="chart" size={14}/> Promedio {h.months} {h.months===1?"mes":"meses"}: <strong style={{color:"var(--text)"}}>{fmtMoney(h.avg)}</strong>{h.max && <span style={{color:"var(--g5)"}}> · máx {fmtMoney(h.max.total)}</span>}</span>
-                  <span onClick={()=>setOpenId(isOpen?null:b.id)} style={{color:"var(--coral)",cursor:"pointer",whiteSpace:"nowrap",fontWeight:600}}>{isOpen?"ocultar ▴":"ver meses ▾"}</span>
-                </div>
-                <div style={{fontSize:12,color:b.amount<h.avg?"var(--warn)":"var(--g5)",marginTop:3}}>
-                  {b.amount<h.avg ? `Tu límite está ${fmtMoney(h.avg-b.amount)} por debajo del promedio` : `Tu límite está ${fmtMoney(b.amount-h.avg)} por encima del promedio`}
-                </div>
-                {isOpen && (
-                  <div style={{marginTop:10}}>
-                    <div style={{position:"relative",display:"flex",alignItems:"flex-end",gap:4,height:84,paddingTop:4}}>
-                      <div style={{position:"absolute",left:0,right:0,bottom:`${(b.amount/barMax)*72+16}px`,borderTop:"1px dashed #FF6B6B88"}}/>
-                      <div style={{position:"absolute",left:0,right:0,bottom:`${(h.avg/barMax)*72+16}px`,borderTop:"1px dashed var(--g5)"}}/>
-                      {h.totals.map(t=>(
-                        <div key={t.key} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"flex-end",height:"100%",minWidth:0}}>
-                          <div title={fmtMoney(t.total)} style={{width:"70%",maxWidth:22,height:`${Math.max(2,(t.total/barMax)*72)}px`,background:c.color,borderRadius:"3px 3px 0 0",opacity:.85}}/>
-                          <div style={{fontSize:12,color:"var(--g5)",marginTop:3}}>{shortMonth(t.key)}</div>
-                        </div>
-                      ))}
-                    </div>
-                    <div style={{display:"flex",gap:12,fontSize:12,color:"var(--g5)",marginTop:6}}>
-                      <span style={{color:"var(--coral)"}}>┄ Límite</span><span>┄ Promedio</span>
-                      {h.min && <span style={{marginLeft:"auto"}}>mín {fmtMoney(h.min.total)} ({shortMonth(h.min.key)})</span>}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
 
       <div ref={formRef} style={{background:"var(--card)",border:"1px dashed var(--border2)",borderRadius:10,padding:12,marginTop:12}}>
         <div style={{fontSize:12,color:"var(--g5)",fontWeight:600,textTransform:"uppercase",letterSpacing:1,marginBottom:8}}>{editId?"Editar límite":"Nuevo límite mensual"}</div>

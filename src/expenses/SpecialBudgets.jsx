@@ -77,6 +77,8 @@ export default function SpecialBudgets({ ctx }) {
         <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:"var(--g5)",marginTop:6}}>
           <span>Gastado {fmtMoney(spent)}</span><span>Total {fmtMoney(b.amount)}</span>
         </div>
+        {Object.keys(caps).length > 0 && (()=>{ const assigned = Object.values(caps).reduce((t,v)=>t+Number(v),0), left = b.amount - assigned;
+          return <div style={{fontSize:12,color:left<0?"var(--danger)":"var(--g5)",marginTop:4}}>Asignado a categorías {fmtMoney(assigned)} · {left<0?`pasado del total por ${fmtMoney(-left)}`:`sin asignar ${fmtMoney(left)}`}</div>; })()}
         {Object.keys(byCat).length > 0 && (
           <div style={{marginTop:10,paddingTop:8,borderTop:"1px solid var(--border)"}}>
             {Object.entries(byCat).sort((x,y)=>y[1]-x[1]).map(([id, total]) => {
