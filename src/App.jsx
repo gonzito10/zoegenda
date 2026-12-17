@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "./supabase";
 import Search from "./Search";
-import { COLORS, resolveTheme, themeVars, storedTheme, themeBgStyle, CATEGORIES } from "./app/constants";
+import { COLORS, resolveTheme, themeVars, storedTheme, themeBgStyle, CATEGORIES, CUSTOM_CAT_COLORS } from "./app/constants";
 import { getDaysInMonth, getFirstDay, fmt, parse, initials, expandRecurring } from "./app/utils";
-import { getProfile, upsertProfile, getMyGroups, getGroupMembers, getGroupEvents, saveGroupEvents, createGroup, joinGroup, leaveGroup, deleteGroup } from "./app/api";
+import { getProfile, upsertProfile, getMyGroups, getGroupMembers, getGroupEvents, saveGroupEvents, createGroup, joinGroup, leaveGroup, deleteGroup, getEventCategories, createEventCategory } from "./app/api";
 import { BASE_CSS, Logo } from "./app/styles";
 import HeaderBar from "./app/HeaderBar";
 import ProfilePanel from "./app/ProfilePanel";
@@ -94,6 +94,7 @@ export default function App() {
   // Calendar
   const [mainTab,      setMainTab]      = useState("home"); // home|agenda|expenses|lists|notes
   const [events,       setEvents]       = useState([]);
+  const [customEventCats, setCustomEventCats] = useState([]);
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [currentYear,  setCurrentYear]  = useState(today.getFullYear());
   const [selectedDate, setSelectedDate] = useState(fmt(today));
@@ -222,6 +223,20 @@ export default function App() {
     return () => supabase.removeChannel(ch);
   }, [activeGroup?.id]);
 
+  // ── Categorías propias de la agenda ──────────────────────────────────
+  useEffect(() => {
+    const groupId = activeGroup?.id;
+    setCustomEventCats([]);
+    if (!groupId) return;
+    let alive = true;
+    const load = () => getEventCategories(groupId).then(c => { if (alive) setCustomEventCats(c); });
+    load();
+    const ch = supabase.channel(`event-cats-${groupId}`)
+      .on("postgres_changes", { event:"*", schema:"public", table:"event_categories", filter:`group_id=eq.${groupId}` }, load)
+      .subscribe();
+    return () => { alive = false; supabase.removeChannel(ch); };
+  }, [activeGroup?.id]);
+
   // ── Avisos push: estado y apertura desde la notificación ───────────────
   useEffect(() => { getPushState().then(setPushState); }, [authUser?.id]);
   useEffect(() => {
@@ -317,7 +332,16 @@ export default function App() {
   const selectedDayEvents = eventsForDate(selectedDate);
 
   const member = id => groupMembers.find(m=>m.id===id) || {display_name:"?",avatar:"?",color:"var(--g5)"};
-  const cat    = id => CATEGORIES.find(c=>c.id===id) || CATEGORIES[4];
+  // "Otro" queda siempre al final
+  const eventCats = [...CATEGORIES.slice(0,-1), ...customEventCats, CATEGORIES[CATEGORIES.length-1]];
+  const cat    = id => eventCats.find(c=>c.id===id) || CATEGORIES[CATEGORIES.length-1];
+
+  async function addEventCategory(label, icon) {
+    const color = CUSTOM_CAT_COLORS[customEventCats.length % CUSTOM_CAT_COLORS.length];
+    const created = await createEventCategory({ group_id: activeGroup.id, label, icon, color });
+    setCustomEventCats(list => list.some(c => c.id === created.id) ? list : [...list, created]);
+    return created;
+  }
 
   // ── Event CRUD ───────────────────────────────────────────────────────────
   function openNew(date) {
@@ -401,7 +425,7 @@ export default function App() {
 
 
 
-  const ctx = { T, activeGroup, agendaDates, authEmail, authError, authLoading, authPassword, authUser, cat, closeModal, confirmDelete, currentMonth, currentYear, daysInMonth, deleteDialog, editingEvent, events, eventsForDate, filterCat, filterEvs, filterUser, firstDay, goTo, groupAction, groupCode, groupError, groupLoading, groupMembers, groupName, groups, handleAuthUser, handleCreateGroup, handleJoinGroup, mainTab, member, monthEvents, nextMonth, notifications, openEdit, openNew, prevMonth, profile, pushBusy, pushMsg, pushState, rangeEnd, rangeStart, saveEvent, saveProfile, saveTheme, screen, selectedDate, selectedDayEvents, setActiveGroup, setAuthEmail, setAuthError, setAuthLoading, setAuthPassword, setAuthUser, setCurrentMonth, setCurrentYear, setDeleteDialog, setEditingEvent, setEvents, setFilterCat, setFilterUser, setGroupAction, setGroupCode, setGroupError, setGroupLoading, setGroupMembers, setGroupName, setGroups, setMainTab, setNotifications, setProfile, setPushBusy, setPushMsg, setPushState, setScreen, setSelectedDate, setSetupColor, setSetupError, setSetupName, setShowEventModal, setShowGroupPanel, setShowNotifPanel, setShowSearch, setShowSettings, setShowThemePanel, setSystemLight, setView, setupColor, setupError, setupName, showEventModal, showGroupPanel, showNotifPanel, showSearch, showSettings, showThemePanel, signIn, signOut, signUp, systemLight, theme, themeId, today, toggleAttendee, togglePush, toggleRecurringDay, view, weeklyRoutines };
+  const ctx = { T, activeGroup, addEventCategory, eventCats, agendaDates, authEmail, authError, authLoading, authPassword, authUser, cat, closeModal, confirmDelete, currentMonth, currentYear, daysInMonth, deleteDialog, editingEvent, events, eventsForDate, filterCat, filterEvs, filterUser, firstDay, goTo, groupAction, groupCode, groupError, groupLoading, groupMembers, groupName, groups, handleAuthUser, handleCreateGroup, handleJoinGroup, mainTab, member, monthEvents, nextMonth, notifications, openEdit, openNew, prevMonth, profile, pushBusy, pushMsg, pushState, rangeEnd, rangeStart, saveEvent, saveProfile, saveTheme, screen, selectedDate, selectedDayEvents, setActiveGroup, setAuthEmail, setAuthError, setAuthLoading, setAuthPassword, setAuthUser, setCurrentMonth, setCurrentYear, setDeleteDialog, setEditingEvent, setEvents, setFilterCat, setFilterUser, setGroupAction, setGroupCode, setGroupError, setGroupLoading, setGroupMembers, setGroupName, setGroups, setMainTab, setNotifications, setProfile, setPushBusy, setPushMsg, setPushState, setScreen, setSelectedDate, setSetupColor, setSetupError, setSetupName, setShowEventModal, setShowGroupPanel, setShowNotifPanel, setShowSearch, setShowSettings, setShowThemePanel, setSystemLight, setView, setupColor, setupError, setupName, showEventModal, showGroupPanel, showNotifPanel, showSearch, showSettings, showThemePanel, signIn, signOut, signUp, systemLight, theme, themeId, today, toggleAttendee, togglePush, toggleRecurringDay, view, weeklyRoutines };
   return (
     <div style={{height:"100vh",...themeBgStyle(T),fontFamily:"DM Sans,'Segoe UI',sans-serif",color:T.text,display:"flex",flexDirection:"column",overflow:"hidden"}}>
       <style>{BASE_CSS}</style>

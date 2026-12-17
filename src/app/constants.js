@@ -133,6 +133,8 @@ export const CATEGORIES = [
   { id:"birthday", label:"Cumpleaños", color:"#FFB347", icon:"🎂" },
   { id:"other",    label:"Otro",       color:"#DDA0DD", icon:"📌" },
 ];
+// Colores para las categorías que crea el usuario (se asignan en orden; se leen en temas claros y oscuros)
+export const CUSTOM_CAT_COLORS = ["#5B8DEF","#E0679C","#2FA58B","#C9822E","#8E7CE0","#D9605A","#4C9F50","#2F9CC4"];
 export const DAYS_ES   = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
 export const DAYS_FULL = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
 export const MONTHS_ES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];

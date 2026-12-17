@@ -36,6 +36,16 @@ export async function getGroupEvents(groupId) {
 export async function saveGroupEvents(groupId, events) {
   await supabase.from("events").upsert({ group_id: groupId, data: events });
 }
+// Categorías de agenda creadas por el grupo
+export async function getEventCategories(groupId) {
+  const { data } = await supabase.from("event_categories").select("id,label,icon,color").eq("group_id", groupId).order("created_at");
+  return data || [];
+}
+export async function createEventCategory(category) {
+  const { data, error } = await supabase.from("event_categories").insert(category).select("id,label,icon,color").single();
+  if (error) throw error;
+  return data;
+}
 export async function createGroup(name, userId) {
   const code = randomCode();
   const { data, error } = await supabase.from("groups").insert({ name, code, created_by: userId }).select().single();

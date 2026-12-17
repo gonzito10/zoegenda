@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { CATEGORIES } from "./constants";
 import Icon from "./Icon";
 
 // Filtros plegables: un botón "Filtrar" (con la cantidad de filtros activos) que despliega personas y categorías.
 export default function Filters({ ctx }) {
-  const { filterCat, filterUser, groupMembers, setFilterCat, setFilterUser } = ctx;
+  const { eventCats, filterCat, filterUser, groupMembers, setFilterCat, setFilterUser } = ctx;
   const [open, setOpen] = useState(false);
   const active = (filterUser!=="all"?1:0) + (filterCat!=="all"?1:0);
   const chip = (on, color) => ({minHeight:36,display:"inline-flex",alignItems:"center",padding:"0 14px",borderRadius:20,fontSize:13,fontWeight:on?700:500,cursor:"pointer",background:on?(color?color+"33":"var(--border2)"):"transparent",color:on?(color||"var(--title)"):"var(--g8)",border:`1px solid ${on?(color?color+"88":"var(--border3)"):"var(--border2)"}`});
@@ -34,7 +33,7 @@ export default function Filters({ ctx }) {
           <div>
             <div style={label}>Categorías</div>
             <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-              {CATEGORIES.map(c=>(
+              {eventCats.map(c=>(
                 <button key={c.id} onClick={()=>setFilterCat(filterCat===c.id?"all":c.id)} style={chip(filterCat===c.id, c.color)}>{c.icon} {c.label}</button>
               ))}
             </div>

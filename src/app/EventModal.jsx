@@ -1,9 +1,13 @@
+import { useEffect, useState } from "react";
 import Icon from "./Icon";
-import { CATEGORIES, DAYS_ES } from "./constants";
+import { DAYS_ES } from "./constants";
+import NewCategoryForm from "./NewCategoryForm";
 import { inp, lbl } from "./styles";
 
 export default function EventModal({ ctx }) {
-  const { closeModal, confirmDelete, editingEvent, groupMembers, saveEvent, setDeleteDialog, setEditingEvent, showEventModal, toggleAttendee, toggleRecurringDay } = ctx;
+  const [showNewCat, setShowNewCat] = useState(false);
+  const { addEventCategory, eventCats, closeModal, confirmDelete, editingEvent, groupMembers, saveEvent, setDeleteDialog, setEditingEvent, showEventModal, toggleAttendee, toggleRecurringDay } = ctx;
+  useEffect(() => { if (!showEventModal) setShowNewCat(false); }, [showEventModal]);
   return (
     <>
       {showEventModal&&editingEvent&&(
@@ -75,8 +79,14 @@ export default function EventModal({ ctx }) {
               <div>
                 <label style={lbl}>Categoría</label>
                 <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
-                  {CATEGORIES.map(c=><div key={c.id} onClick={()=>setEditingEvent(ev=>({...ev,category:c.id,color:c.color}))} style={{padding:"4px 9px",borderRadius:20,fontSize:12,cursor:"pointer",background:editingEvent.category===c.id?c.color+"33":"var(--card2)",color:editingEvent.category===c.id?c.color:"var(--g6)",border:`1px solid ${editingEvent.category===c.id?c.color+"44":"var(--border2)"}`,fontWeight:editingEvent.category===c.id?600:400}}>{c.icon} {c.label}</div>)}
+                  {eventCats.map(c=><div key={c.id} onClick={()=>setEditingEvent(ev=>({...ev,category:c.id,color:c.color}))} style={{padding:"4px 9px",borderRadius:20,fontSize:12,cursor:"pointer",background:editingEvent.category===c.id?c.color+"33":"var(--card2)",color:editingEvent.category===c.id?c.color:"var(--g6)",border:`1px solid ${editingEvent.category===c.id?c.color+"44":"var(--border2)"}`,fontWeight:editingEvent.category===c.id?600:400}}>{c.icon} {c.label}</div>)}
+                  <button type="button" onClick={()=>setShowNewCat(v=>!v)} aria-expanded={showNewCat} style={{padding:"4px 10px",borderRadius:20,fontSize:12,cursor:"pointer",background:"transparent",border:"1px dashed var(--border3)",color:"var(--g8)"}}>+ Nueva</button>
                 </div>
+                {showNewCat&&<NewCategoryForm categories={eventCats} onCreate={async(label,icon)=>{
+                  const c = await addEventCategory(label,icon);
+                  setEditingEvent(ev=>({...ev,category:c.id,color:c.color}));
+                  setShowNewCat(false);
+                }}/>}
               </div>
               <div>
                 <label style={lbl}>Participantes</label>
