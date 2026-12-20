@@ -6,8 +6,8 @@ self.addEventListener("push", event => {
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: "ZoeGens", body: event.data ? event.data.text() : "" }; }
   event.waitUntil(self.registration.showNotification(data.title || "ZoeGens", {
     body: data.body || "",
-    icon: "/icon-192.png",
-    badge: "/icon-192.png",
+    icon: "/notif-icon.png",
+    badge: "/notif-badge.png",
     tag: data.tag || "zoegens",
     data: { url: data.url || "/" },
   }));
