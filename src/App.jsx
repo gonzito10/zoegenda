@@ -346,7 +346,7 @@ export default function App() {
   // ── Event CRUD ───────────────────────────────────────────────────────────
   function openNew(date) {
     const d = date ? parse(date) : parse(selectedDate);
-    setEditingEvent({ id:null, title:"", date:date||selectedDate, time:"09:00", timeEnd:"", category:"work", attendees:[authUser.id], notes:"", color:"var(--coral)", recurring:false, recurringDays:[d.getDay()], recurringEnd:"", birthdayPerson:"", alarmDays:"" });
+    setEditingEvent({ id:null, title:"", date:date||selectedDate, time:"09:00", timeEnd:"", category:"work", attendees:[authUser.id], notes:"", color:"var(--coral)", recurring:false, recurringDays:[d.getDay()], recurringEnd:"", birthdayPerson:"", alarmDays:"1", alarmHours:"" });
     setShowEventModal(true);
   }
   function openEdit(ev) {
@@ -354,7 +354,7 @@ export default function App() {
       const base = events.find(e=>e.id===ev._recurringBase);
       setEditingEvent(base ? {...base, _editingVirtualDate:ev.date} : {...ev});
     } else {
-      setEditingEvent({...ev, recurringDays:ev.recurringDays||[], recurringEnd:ev.recurringEnd||"", timeEnd:ev.timeEnd||"", birthdayPerson:ev.birthdayPerson||"", alarmDays:ev.alarmDays||""});
+      setEditingEvent({...ev, recurringDays:ev.recurringDays||[], recurringEnd:ev.recurringEnd||"", timeEnd:ev.timeEnd||"", birthdayPerson:ev.birthdayPerson||"", alarmDays:ev.alarmDays||"", alarmHours:ev.alarmHours||""});
     }
     setShowEventModal(true);
   }
@@ -368,7 +368,9 @@ export default function App() {
       toSave.recurringYearly = true;
       toSave.recurringDays = [];
       toSave.title = toSave.birthdayPerson || toSave.title;
+      toSave.alarmDays = ""; toSave.alarmHours = "";
     }
+    if (!toSave.time) toSave.alarmHours = "";
     delete toSave._editingVirtualDate;
     if (!toSave.recurring) { toSave.recurringDays=[]; toSave.recurringEnd=""; }
     if (toSave.recurring && !toSave.recurringDays?.length) toSave.recurringDays=[parse(toSave.date).getDay()];

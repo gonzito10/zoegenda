@@ -87,7 +87,7 @@ export default function ProfilePanel({ ctx }) {
                     style={{ background: pushState === "on" ? "#96CEB422" : "#FF6B6B", color: pushState === "on" ? "var(--ok)" : "#fff", border: pushState === "on" ? "1px solid #96CEB444" : "none", borderRadius: 10, padding: "9px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer", opacity: pushBusy ? .6 : 1 }}>
                     {pushState === "on" ? "✓ Avisos activados · desactivar" : "Activar avisos"}
                   </button>
-                  <span style={{ fontSize: 12, color: "var(--g8)" }}>{pushState === "denied" ? "Bloqueados en el navegador" : "Te avisamos de los eventos con alarma, a las 9:00."}</span>
+                  <span style={{ fontSize: 12, color: "var(--g8)" }}>{pushState === "denied" ? "Bloqueados en el navegador" : "Te avisamos de los eventos con alarma: a las 9:00 los de días antes, y a la hora elegida los del mismo día."}</span>
                 </div>
               )}
               {pushMsg && <div style={{ fontSize: 12, color: "var(--coral)", marginTop: 6 }}>{pushMsg}</div>}

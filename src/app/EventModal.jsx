@@ -37,7 +37,7 @@ export default function EventModal({ ctx }) {
                 </div>
               ) : (
                 <div style={{background:"var(--bg)",border:"1px solid var(--border2)",borderRadius:10,padding:"9px 12px"}}>
-                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer"}} onClick={()=>setEditingEvent(ev=>({...ev,recurring:!ev.recurring}))}>
+                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer"}} onClick={()=>setEditingEvent(ev=>({...ev,recurring:!ev.recurring,...(!ev.recurring?{alarmDays:"",alarmHours:""}:{})}))}>
                     <div>
                       <div style={{fontSize:13,fontWeight:600,color:"var(--text)"}}>↻ Evento rutinario</div>
                       <div style={{fontSize:12,color:"var(--g5)",marginTop:1}}>Se repite semanalmente</div>
@@ -107,6 +107,7 @@ export default function EventModal({ ctx }) {
               {editingEvent.category!=="birthday"&&(
                 <div style={{background:"var(--bg)",border:"1px solid var(--border2)",borderRadius:10,padding:"10px 13px"}}>
                   <div style={{fontSize:12,fontWeight:600,color:"var(--text)",marginBottom:7,display:"flex",alignItems:"center",gap:8}}><Icon name="bell" size={14}/> Alarma <span style={{fontSize:12,color:"var(--g4)",fontWeight:400}}>{editingEvent.recurring?"(desactivada por defecto en rutinarios)":""}</span></div>
+                  <div style={{fontSize:12,color:"var(--g6)",marginBottom:6}}>Días antes (te avisamos a las 9:00)</div>
                   <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
                     {[["","Sin alarma"],["1","1 día antes"],["2","2 días antes"],["7","1 semana antes"]].map(([v,l])=>(
                       <div key={v} onClick={()=>setEditingEvent(ev=>({...ev,alarmDays:v}))}
@@ -115,6 +116,26 @@ export default function EventModal({ ctx }) {
                       </div>
                     ))}
                   </div>
+                  <div style={{fontSize:12,color:"var(--g6)",margin:"10px 0 6px"}}>El mismo día</div>
+                  <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                    {[["","Sin aviso"],["1","1 hora antes"],["2","2 horas antes"],["3","3 horas antes"]].map(([v,l])=>{
+                      const on=(editingEvent.alarmHours||"")===v;
+                      const off=!editingEvent.time&&v!=="";
+                      return (
+                        <div key={v} onClick={()=>{if(!off)setEditingEvent(ev=>({...ev,alarmHours:v}));}}
+                          style={{padding:"4px 10px",borderRadius:20,fontSize:12,cursor:off?"default":"pointer",opacity:off?.4:1,fontWeight:on?700:400,background:on?"#FFB34733":"var(--card2)",color:on?"var(--warn)":"var(--g5)",border:`1px solid ${on?"#FFB34744":"var(--border2)"}`}}>
+                          {l}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {!editingEvent.time&&<div style={{fontSize:12,color:"var(--g4)",marginTop:6}}>Para avisar el mismo día, el evento necesita una hora de inicio.</div>}
+                  {editingEvent.time&&editingEvent.alarmHours&&(()=>{
+                    const [h,m]=editingEvent.time.split(":").map(Number);
+                    const t=h*60+m-Number(editingEvent.alarmHours)*60;
+                    if(t<0)return <div style={{fontSize:12,color:"var(--coral)",marginTop:6}}>Ese aviso caería antes de la medianoche y no se envía. Elegí menos horas.</div>;
+                    return <div style={{fontSize:12,color:"var(--g6)",marginTop:6}}>Te avisamos a las {String(Math.floor(t/60)).padStart(2,"0")}:{String(t%60).padStart(2,"0")}.</div>;
+                  })()}
                 </div>
               )}
               <div style={{display:"flex",gap:8}}>
